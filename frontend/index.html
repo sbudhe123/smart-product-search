@@ -30,7 +30,7 @@
 
         /* Sidebar */
         .sidebar {
-            width: 260px;
+            width: 270px;
             background: var(--sidebar-bg);
             display: flex;
             flex-direction: column;
@@ -39,35 +39,80 @@
         }
 
         .sidebar h2 {
-            font-size: 1.1rem;
+            font-size: 1.15rem;
             color: var(--accent);
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
-        .sidebar p {
-            font-size: 0.82rem;
-            color: #aaa;
-            line-height: 1.5;
-            margin-bottom: 24px;
+        .sidebar .tagline {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 20px;
+            line-height: 1.4;
         }
 
-        .theme-btn {
+        .sidebar .profile {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .sidebar .profile .avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #7209b7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin: 0 auto 10px;
+        }
+
+        .sidebar .profile h3 {
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+
+        .sidebar .profile span {
+            font-size: 0.78rem;
+            color: #888;
+        }
+
+        .sidebar .social-links {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .sidebar .social-links a {
+            font-size: 0.78rem;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .sidebar .social-links a:hover { text-decoration: underline; }
+
+        .sidebar-btn {
             padding: 8px 14px;
-            background: var(--accent);
-            color: #000;
             border: none;
             border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
             font-size: 0.85rem;
-            margin-bottom: 16px;
+            margin-bottom: 10px;
+            width: 100%;
         }
+
+        .btn-accent { background: var(--accent); color: #000; }
+        .btn-muted  { background: #2a2a4a; color: #ccc; }
 
         /* Main chat area */
         .main {
             flex: 1;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
         }
 
         .chat-container {
@@ -80,7 +125,7 @@
         }
 
         .message {
-            max-width: 70%;
+            max-width: 72%;
             padding: 12px 16px;
             border-radius: 12px;
             font-size: 0.9rem;
@@ -100,17 +145,24 @@
             border: 1px solid var(--border);
         }
 
+        .img-preview {
+            max-width: 200px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
         /* Input row */
         .input-row {
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 14px 24px;
+            padding: 12px 20px;
             border-top: 1px solid var(--border);
             background: var(--sidebar-bg);
         }
 
-        .input-row input {
+        .input-row input[type="text"] {
             flex: 1;
             padding: 10px 14px;
             border-radius: 8px;
@@ -121,17 +173,29 @@
             outline: none;
         }
 
-        .input-row button {
+        .icon-btn {
+            width: 38px; height: 38px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            color: var(--text);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+        }
+        .icon-btn:hover { background: #2a2a4a; }
+
+        .send-btn {
             padding: 10px 18px;
             background: var(--accent);
             color: #000;
             border: none;
             border-radius: 8px;
             cursor: pointer;
-            font-weight: 600;
+            font-weight: 700;
+            font-size: 0.9rem;
         }
-
-        .input-row button:hover { opacity: 0.85; }
+        .send-btn:hover { opacity: 0.85; }
 
         /* Spinner */
         .spinner {
@@ -141,42 +205,128 @@
             border-top-color: var(--accent);
             border-radius: 50%;
             animation: spin 0.7s linear infinite;
+            flex-shrink: 0;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Light theme */
+        body.light {
+            --bg: #f4f6fb;
+            --sidebar-bg: #e8ecf4;
+            --bot-msg: #dde4f0;
+            --text: #111;
+            --input-bg: #fff;
+            --border: #bcc;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.73rem;
+            color: #555;
+            padding: 6px 0;
+            background: var(--sidebar-bg);
+        }
     </style>
 </head>
 <body>
 
 <div class="sidebar">
     <h2>Smart Product Search</h2>
-    <p>AI-powered grocery assistant using semantic search and LLM reasoning.</p>
-    <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
-    <button class="theme-btn" style="background:#444;color:#eee;" onclick="newChat()">New Chat</button>
+    <p class="tagline">AI-powered retail assistant — semantic search + LLM reasoning</p>
+
+    <div class="profile">
+        <div class="avatar">🛒</div>
+        <h3>Retail AI Agent</h3>
+        <span>Powered by FAISS + GPT</span>
+        <div class="social-links">
+            <a href="#">LinkedIn</a>
+            <a href="#">GitHub</a>
+        </div>
+    </div>
+
+    <button class="sidebar-btn btn-muted" onclick="toggleTheme()">🌙 Toggle Theme</button>
+    <button class="sidebar-btn btn-muted" onclick="newChat()">🗑 New Chat</button>
 </div>
 
 <div class="main">
     <div class="chat-container" id="chat"></div>
 
     <div class="input-row">
-        <input id="q" type="text" placeholder="Ask about products, meals, snacks..." onkeydown="if(event.key==='Enter')send()" />
+        <!-- Image upload -->
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFile(event)" />
+        <button class="icon-btn" onclick="document.getElementById('file-input').click()" title="Upload image">📎</button>
+
+        <!-- Text input -->
+        <input id="q" type="text" placeholder="Ask about products, meals, snacks..."
+               onkeydown="if(event.key==='Enter')send()" />
+
+        <!-- Loading spinner -->
         <div class="spinner" id="spinner"></div>
-        <button onclick="send()">Send</button>
+
+        <!-- Mic button -->
+        <button class="icon-btn" id="mic-btn" onclick="toggleVoice()" title="Voice input">🎙</button>
+
+        <!-- Send -->
+        <button class="send-btn" onclick="send()">Send</button>
     </div>
+
+    <footer>Smart Product Search &copy; 2025</footer>
 </div>
 
 <script>
     const chat = document.getElementById('chat');
     const spinner = document.getElementById('spinner');
+    let isDark = true;
+    let recognition = null;
 
-    function appendMsg(text, cls) {
+    // ── Restore history ──────────────────────────────────────────────────────
+    const HISTORY_KEY = 'sps_chat_history';
+
+    function saveHistory() {
+        const msgs = [...chat.querySelectorAll('.message')].map(el => ({
+            cls: el.className.replace('message ', ''),
+            text: el.textContent
+        }));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(msgs));
+    }
+
+    function loadHistory() {
+        try {
+            const stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            stored.forEach(m => appendMsg(m.text, m.cls, false));
+        } catch (_) {}
+    }
+
+    // ── Messages ─────────────────────────────────────────────────────────────
+    function appendMsg(text, cls, save = true) {
         const div = document.createElement('div');
         div.className = `message ${cls}`;
         div.textContent = text;
         chat.appendChild(div);
         chat.scrollTop = chat.scrollHeight;
+        if (save) saveHistory();
         return div;
     }
 
+    function typewrite(el, text, i = 0) {
+        if (i < text.length) {
+            el.textContent += text[i];
+            chat.scrollTop = chat.scrollHeight;
+            setTimeout(() => typewrite(el, text, i + 1), 12);
+        } else {
+            saveHistory();
+        }
+    }
+
+    function appendBotTyped(text) {
+        const div = document.createElement('div');
+        div.className = 'message bot-msg';
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+        typewrite(div, text);
+    }
+
+    // ── Send ─────────────────────────────────────────────────────────────────
     async function send() {
         const input = document.getElementById('q');
         const q = input.value.trim();
@@ -184,35 +334,107 @@
 
         input.value = '';
         appendMsg(q, 'user-msg');
-
         spinner.style.display = 'block';
 
         try {
             const res = await fetch(`/query?q=${encodeURIComponent(q)}`);
             const data = await res.json();
             spinner.style.display = 'none';
-            appendMsg(data.answer, 'bot-msg');
+            appendBotTyped(data.answer);
         } catch (e) {
             spinner.style.display = 'none';
-            appendMsg('Error reaching server.', 'bot-msg');
+            appendBotTyped('Error reaching server. Please try again.');
         }
     }
 
+    // ── New chat ──────────────────────────────────────────────────────────────
     function newChat() {
         chat.innerHTML = '';
+        localStorage.removeItem(HISTORY_KEY);
+        appendBotTyped("Chat cleared! What can I help you find?");
     }
 
+    // ── Theme toggle ──────────────────────────────────────────────────────────
     function toggleTheme() {
-        document.documentElement.style.setProperty('--bg', '#f0f0f5');
-        document.documentElement.style.setProperty('--sidebar-bg', '#e0e0ef');
-        document.documentElement.style.setProperty('--bot-msg', '#dde');
-        document.documentElement.style.setProperty('--text', '#111');
-        document.documentElement.style.setProperty('--input-bg', '#fff');
-        document.documentElement.style.setProperty('--border', '#ccc');
+        isDark = !isDark;
+        document.body.classList.toggle('light', !isDark);
     }
 
-    // Welcome message
-    appendMsg("Hi! I'm your Smart Product Search assistant.\n\nTry asking:\n• Dinner ideas\n• Popular snacks\n• Gluten-free options\n\nHow can I help?", 'bot-msg');
+    // ── Image upload ──────────────────────────────────────────────────────────
+    function handleFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message user-msg';
+            wrapper.style.background = 'transparent';
+            wrapper.style.border = 'none';
+
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'img-preview';
+            wrapper.appendChild(img);
+
+            chat.appendChild(wrapper);
+            chat.scrollTop = chat.scrollHeight;
+
+            appendBotTyped("I see you've uploaded an image! I'm a text-based assistant for now — try describing what you're looking for.");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // ── Voice input ───────────────────────────────────────────────────────────
+    function toggleVoice() {
+        const micBtn = document.getElementById('mic-btn');
+
+        if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+            appendBotTyped('Voice input is not supported in this browser.');
+            return;
+        }
+
+        if (recognition) {
+            recognition.stop();
+            recognition = null;
+            micBtn.textContent = '🎙';
+            return;
+        }
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SR();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+
+        recognition.onresult = (e) => {
+            document.getElementById('q').value = e.results[0][0].transcript;
+            send();
+        };
+
+        recognition.onend = () => {
+            recognition = null;
+            micBtn.textContent = '🎙';
+        };
+
+        recognition.onerror = () => {
+            recognition = null;
+            micBtn.textContent = '🎙';
+        };
+
+        recognition.start();
+        micBtn.textContent = '🔴';
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (history.length > 0) {
+        loadHistory();
+    } else {
+        appendBotTyped(
+            "Hi! I'm your Smart Product Search assistant.\n\n" +
+            "Try asking:\n• Dinner ideas\n• Popular snacks\n• Gluten-free options\n\nHow can I help?"
+        );
+    }
 </script>
 </body>
 </html>
