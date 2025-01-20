@@ -4,16 +4,20 @@ import faiss
 
 from agents.llm import call_llm
 from agents.web_search import web_search
+from config import config
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class RetailAgent:
     def __init__(self):
-        print("Loading retail data...")
+        logger.info("Loading retail data...")
 
-        products = pd.read_csv("data/products.csv")
-        aisles = pd.read_csv("data/aisles.csv")
-        departments = pd.read_csv("data/departments.csv")
-        order_products_prior = pd.read_csv("data/order_products__prior.csv")
+        products = pd.read_csv(config.products_file)
+        aisles = pd.read_csv(config.aisles_file)
+        departments = pd.read_csv(config.departments_file)
+        orders = pd.read_csv(config.orders_file)
 
         products_full = (
             products
@@ -22,7 +26,7 @@ class RetailAgent:
         )
 
         popularity = (
-            order_products_prior
+            orders
             .groupby("product_id")
             .size()
             .reset_index(name="order_count")
@@ -39,9 +43,8 @@ class RetailAgent:
             + " | department: " + self.df["department"].astype(str)
         )
 
-        print("Loading embedding model...")
-
-        self.model = SentenceTransformer("all-MiniLM-L6-v2")
+        logger.info("Loading embedding model: %s", config.embedding_model)
+        self.model = SentenceTransformer(config.embedding_model)
 
         embeddings = self.model.encode(
             self.df["embed_text"].tolist(),
@@ -52,13 +55,12 @@ class RetailAgent:
         self.index = faiss.IndexFlatL2(dim)
         self.index.add(embeddings)
 
-        print("RetailAgent ready.")
+        logger.info("RetailAgent ready — %d products indexed", len(self.df))
 
-    def run(self, query, k=5):
+    def run(self, query: str, k: int = None) -> dict:
+        k = k or config.top_k
+        logger.info("Query: %s", query)
 
-        print("User query:", query)
-
-        # Vector search
         q_vec = self.model.encode([query])
         D, I = self.index.search(q_vec, k)
 
@@ -67,49 +69,28 @@ class RetailAgent:
         ].sort_values("order_count", ascending=False)
 
         records = results.to_dict(orient="records")
+        logger.info("Vector search returned %d results", len(records))
 
-        print("Found records:", len(records))
-
-        # No data → web search fallback
         if len(records) == 0:
-            print("Using WEB SEARCH")
-
+            logger.info("No local results — falling back to web search")
             web = web_search(query)
+            prompt = f"Answer conversationally.\n\nQuestion:\n{query}\n\nInternet info:\n{web}"
+            return {"answer": call_llm(prompt), "source": "web_search"}
 
-            prompt = f"""Answer conversationally.
+        retail_text = "".join(
+            f"• {r['product_name']} (aisle: {r['aisle']})\n" for r in records
+        )
 
-Question:
-{query}
-
-Internet info:
-{web}
-"""
-            answer = call_llm(prompt)
-            return {"answer": answer}
-
-        # Retail data found → RAG response
-        print("Using RETAIL DATA")
-
-        retail_text = ""
-        for r in records:
-            retail_text += f"• {r['product_name']} (aisle: {r['aisle']})\n"
-
-        prompt = f"""You are a friendly grocery assistant.
-
-User asked:
-{query}
-
-Available products:
-
-{retail_text}
-
-Respond naturally and suggest meals or pairings where relevant.
-"""
+        prompt = (
+            f"You are a friendly grocery assistant.\n\n"
+            f"User asked:\n{query}\n\n"
+            f"Available products:\n\n{retail_text}\n\n"
+            f"Respond naturally and suggest meals or pairings where relevant."
+        )
 
         answer = call_llm(prompt)
 
-        # Safety fallback if LLM fails
         if not answer or isinstance(answer, dict):
-            return {"answer": "Here are matching products:\n\n" + retail_text}
+            return {"answer": "Here are matching products:\n\n" + retail_text, "source": "retail_data"}
 
-        return {"answer": answer}
+        return {"answer": answer, "source": "retail_data"}

@@ -1,25 +1,25 @@
 import requests
-import os
+from config import config
+from utils.logger import get_logger
 
-API_KEY = os.getenv("OPENROUTER_API_KEY")
+logger = get_logger(__name__)
 
 
-def call_llm(prompt):
+def call_llm(prompt: str) -> str:
 
-    if not API_KEY:
+    if not config.openrouter_api_key:
+        logger.warning("OPENROUTER_API_KEY not set")
         return "LLM Error: API key not set"
 
-    url = "https://openrouter.ai/api/v1/chat/completions"
-
     headers = {
-        "Authorization": f"Bearer {API_KEY}",
+        "Authorization": f"Bearer {config.openrouter_api_key}",
         "Content-Type": "application/json",
         "HTTP-Referer": "http://localhost:8000",
         "X-Title": "Smart Product Search"
     }
 
     payload = {
-        "model": "openai/gpt-oss-120b:free",
+        "model": config.llm_model,
         "messages": [
             {
                 "role": "system",
@@ -35,25 +35,21 @@ def call_llm(prompt):
                     "- Be friendly but professional."
                 )
             },
-            {
-                "role": "user",
-                "content": prompt
-            }
+            {"role": "user", "content": prompt}
         ]
     }
 
     try:
         response = requests.post(
-            url,
+            "https://openrouter.ai/api/v1/chat/completions",
             headers=headers,
             json=payload,
-            timeout=60
+            timeout=config.llm_timeout
         )
-
-        print("LLM STATUS:", response.status_code)
-
+        logger.info("LLM response status: %s", response.status_code)
         data = response.json()
         return data["choices"][0]["message"]["content"]
 
     except Exception as e:
+        logger.error("LLM call failed: %s", e)
         return f"LLM Exception: {str(e)}"

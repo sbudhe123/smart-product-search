@@ -1,29 +1,35 @@
 import requests
-import os
+from config import config
+from utils.logger import get_logger
 
-SERP_API_KEY = os.getenv("SERP_API_KEY")
+logger = get_logger(__name__)
 
 
-def web_search(query):
+def web_search(query: str) -> str:
 
-    if not SERP_API_KEY:
+    if not config.serp_api_key:
+        logger.warning("SERP_API_KEY not set")
         return "No SERP API key configured."
-
-    url = "https://serpapi.com/search"
 
     params = {
         "engine": "google",
         "q": query,
-        "api_key": SERP_API_KEY,
-        "num": 5
+        "api_key": config.serp_api_key,
+        "num": config.serp_results
     }
 
-    r = requests.get(url, params=params, timeout=30)
-    data = r.json()
+    try:
+        r = requests.get("https://serpapi.com/search", params=params, timeout=30)
+        data = r.json()
 
-    snippets = []
+        snippets = [
+            result.get("snippet", "")
+            for result in data.get("organic_results", [])
+        ]
 
-    for result in data.get("organic_results", []):
-        snippets.append(result.get("snippet", ""))
+        logger.info("Web search returned %d results", len(snippets))
+        return "\n".join(snippets[:config.serp_results])
 
-    return "\n".join(snippets[:5])
+    except Exception as e:
+        logger.error("Web search failed: %s", e)
+        return f"Search error: {str(e)}"
