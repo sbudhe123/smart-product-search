@@ -4,21 +4,26 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from agents.retail_agent import RetailAgent
+from schemas import QueryResponse, HealthResponse
+from utils.text import is_greeting, is_thanks
+from utils.logger import get_logger
+from config import config
 
-app = FastAPI(title="Smart Product Search")
+logger = get_logger(__name__)
+
+app = FastAPI(title="Smart Product Search", version="1.0.0")
 
 app.mount("/frontend", StaticFiles(directory="frontend"), name="frontend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=config.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Lazy-load agent on first request to keep startup fast
-agent = None
+agent: RetailAgent = None
 
 
 @app.get("/")
@@ -26,54 +31,44 @@ def home():
     return FileResponse("frontend/index.html")
 
 
-@app.get("/query")
-def query(q: str):
+@app.get("/health", response_model=HealthResponse)
+def health():
+    return HealthResponse(
+        status="ok",
+        agent_loaded=agent is not None,
+        model=config.embedding_model if agent else None
+    )
 
+
+@app.get("/query", response_model=QueryResponse)
+def query(q: str):
     global agent
 
     if agent is None:
-        print("Loading RetailAgent...")
+        logger.info("Cold start — loading RetailAgent")
         agent = RetailAgent()
 
-    q_lower = q.lower().strip()
-    words = q_lower.split()
+    if is_greeting(q):
+        return QueryResponse(answer=(
+            "Hi! I'm your Smart Product Search assistant.\n\n"
+            "Try asking:\n"
+            "• Dinner ideas\n"
+            "• Popular snacks\n"
+            "• Gluten-free options\n"
+            "• Products for kids\n\n"
+            "How can I help you today?"
+        ))
 
-    greetings = ["hi", "hello", "hey"]
-
-    if any(g == w for g in greetings for w in words):
-        return {
-            "answer": (
-                "Hi! I'm your Smart Product Search assistant.\n\n"
-                "Try asking:\n"
-                "• Dinner ideas\n"
-                "• Popular snacks\n"
-                "• Fruits under $5\n"
-                "• Product recommendations\n\n"
-                "How can I help you today?"
-            )
-        }
-
-    if "thank" in q_lower:
-        return {"answer": "You're welcome!"}
+    if is_thanks(q):
+        return QueryResponse(answer="You're welcome!")
 
     try:
         result = agent.run(q)
     except Exception as e:
-        print("AGENT ERROR:", e)
-        return {"answer": "Internal error. Please try again."}
-
-    if isinstance(result, str):
-        return {"answer": result}
+        logger.error("Agent error: %s", e)
+        return QueryResponse(answer="Internal error. Please try again.")
 
     if isinstance(result, dict) and "answer" in result:
-        return {"answer": result["answer"]}
+        return QueryResponse(answer=result["answer"])
 
-    if not isinstance(result, dict) or "recommendations" not in result:
-        return {"answer": "No results found."}
-
-    items = result["recommendations"]
-    answer = "Here's what I found:\n\n"
-    for i, r in enumerate(items[:5], 1):
-        answer += f"{i}. {r.get('product_name', '')}\n"
-
-    return {"answer": answer}
+    return QueryResponse(answer="No results found.")
